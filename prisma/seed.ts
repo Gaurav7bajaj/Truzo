@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { PrismaClient, type Amenity, type Bank, type GiftProduct, type LeadStage, type Prisma } from "@prisma/client";
 import { nextDealStatus, type DealTypeName } from "../lib/deals";
@@ -43,6 +43,7 @@ const now = new Date();
 
 function loadEnvFile() {
   const file = path.join(process.cwd(), ".env");
+  if (!existsSync(file)) return;
   const text = readFileSync(file, "utf8");
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();

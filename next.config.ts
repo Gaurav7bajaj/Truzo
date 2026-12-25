@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     "/blog/**": ["./content/blog/**"],
     "/blog": ["./content/blog/**"],
     "/sitemap.xml": ["./content/blog/**"],
+    "/*": ["./prisma/dev.db"],
   },
   images: {
     remotePatterns: [
