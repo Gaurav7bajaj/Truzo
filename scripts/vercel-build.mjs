@@ -1,7 +1,11 @@
 import { spawnSync } from "node:child_process";
+import { statSync } from "node:fs";
+import path from "node:path";
 
-if (!process.env.DATABASE_URL?.trim()) {
-  process.env.DATABASE_URL = "file:./dev.db";
+const configured = process.env.DATABASE_URL?.trim() ?? "";
+if (!configured || configured.startsWith("file:")) {
+  const file = path.join(process.cwd(), "prisma", "dev.db").replaceAll("\\", "/");
+  process.env.DATABASE_URL = `file:${file}`;
 }
 
 const steps = [
@@ -18,4 +22,8 @@ for (const [command, ...args] of steps) {
     shell: process.platform === "win32",
   });
   if (result.status !== 0) process.exit(result.status ?? 1);
+  if (args.includes("prisma/seed.ts")) {
+    const file = path.join(process.cwd(), "prisma", "dev.db");
+    console.log(`Seeded database bytes: ${statSync(file).size}`);
+  }
 }

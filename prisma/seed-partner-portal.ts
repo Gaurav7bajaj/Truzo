@@ -1,5 +1,12 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { PrismaClient, type ClientDocStatus, type LeadStage, type LeadTemperature } from "@prisma/client";
 import { encryptSecret } from "../lib/partner-crypto";
+
+const seededDatabase = path.join(process.cwd(), "prisma", "dev.db");
+if (existsSync(seededDatabase) && (!process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith("file:"))) {
+  process.env.DATABASE_URL = `file:${seededDatabase.replaceAll("\\", "/")}`;
+}
 
 const prisma = new PrismaClient();
 
@@ -115,6 +122,8 @@ async function upsertBroker(input: {
 }
 
 async function main() {
+  const projectCount = await prisma.project.count();
+  console.log(`Partner seed starting with ${projectCount} projects`);
   const rohit = await upsertBroker({
     name: "Rohit Malhotra",
     phone: "+919000004242",
@@ -188,7 +197,8 @@ async function main() {
   await prisma.notification.deleteMany({ where: { userId: rohit.user.id, isSample: true } });
   await prisma.referralLink.deleteMany({ where: { brokerId: rohit.broker.id } });
 
-  const projects = await prisma.project.findMany({ where: { slug: { in: [...PROJECT_SLUGS] } } });
+  const named = await prisma.project.findMany({ where: { slug: { in: [...PROJECT_SLUGS] } } });
+  const projects = named.length > 0 ? named : await prisma.project.findMany({ orderBy: { name: "asc" }, take: 8 });
   const bySlug = new Map(projects.map((project) => [project.slug, project]));
   const now = new Date();
 
@@ -205,7 +215,10 @@ async function main() {
       },
     });
     const project = bySlug.get(PROJECT_SLUGS[index % PROJECT_SLUGS.length]) ?? projects[0];
-    if (!project) throw new Error("Seed projects are missing.");
+    if (!project) {
+      const total = await prisma.project.count();
+      throw new Error(`Seed projects are missing. Found ${total} projects.`);
+    }
     const assignedAt = index === 6 ? new Date(now.getTime() - 3 * 60_000) : new Date(now.getTime() - (index + 2) * 3_600_000);
     const lead = await prisma.lead.create({
       data: {

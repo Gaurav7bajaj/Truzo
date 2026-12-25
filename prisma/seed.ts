@@ -38,6 +38,11 @@ import {
 
 loadEnvFile();
 
+const seededDatabase = path.join(process.cwd(), "prisma", "dev.db");
+if (process.env.VERCEL && (!process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith("file:"))) {
+  process.env.DATABASE_URL = `file:${seededDatabase.replaceAll("\\", "/")}`;
+}
+
 const prisma = new PrismaClient();
 const now = new Date();
 
