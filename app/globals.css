@@ -1,0 +1,205 @@
+@import "tailwindcss";
+@config "../tailwind.config.ts";
+
+@theme {
+  --color-page: #fbfaf7;
+  --color-card: #ffffff;
+  --color-ink: #1e1b16;
+  --color-ink-soft: #3a352c;
+  --color-muted: #5c564b;
+  --color-muted-2: #6b6458;
+  --color-gold: #c9a227;
+  --color-gold-text: #a9851c;
+  --color-gold-label: #8a6a12;
+  --color-gold-line: #dcc88a;
+  --color-gold-soft: #e3c97e;
+  --color-gold-on-dark: #e5c766;
+  --color-hairline: #ede7da;
+  --color-hairline-2: #e8e0cc;
+  --color-deal-border: #efe7d2;
+  --color-deal-page: #f6f3ec;
+  --color-surface: #ffffff;
+  --color-surface-warm: #fbfaf7;
+  --color-gold-deep: #8a6a12;
+  --color-gold-italic: #a9851c;
+  --color-terracotta: #9a3f1e;
+  --color-pine-green: #24382f;
+  --color-success: #2f6b3a;
+  --color-deal-card: #f1ebdc;
+  --color-savings: #9a3f1e;
+  --color-rera: #2f6b3a;
+  --color-rera-bg: #e8f3ea;
+  --color-rera-line: #bfdcc4;
+  --color-night: #17140e;
+  --color-pine-900: #0f2a2e;
+  --color-pine-700: #1e4a4f;
+  --color-ivory-50: #f7f4ee;
+  --color-sand-100: #efe8dc;
+  --color-gold-500: #b8945a;
+  --color-gold-300: #d9c29a;
+  --color-sage-400: #8fa89b;
+  --color-terracotta-500: #c2643f;
+  --color-terracotta-700: #8c3f2a;
+  --color-ink-900: #1c1c1a;
+  --color-ink-500: #6b6b66;
+  --radius-card: 16px;
+  --radius-showcase: 24px;
+  --radius-button: 12px;
+  --shadow-card: 0 18px 40px -32px rgba(23, 20, 14, 0.4);
+  --shadow-lift: 0 28px 50px -30px rgba(23, 20, 14, 0.35);
+  --shadow-soft: 0 10px 30px rgb(15 42 46 / 0.08);
+}
+
+@theme inline {
+  --font-display: var(--font-cormorant), "Times New Roman", serif;
+  --font-sans: var(--font-manrope), "Segoe UI", sans-serif;
+  --font-devanagari: var(--font-noto), sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  background: #f7f4ee;
+  color: #1c1c1a;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100%;
+  background: #f7f4ee;
+  color: #1c1c1a;
+}
+
+::selection {
+  background: #e3c97e;
+  color: #17140e;
+}
+
+:focus-visible {
+  outline: 2px solid #b8945a;
+  outline-offset: 2px;
+}
+
+.partner-sidebar {
+  display: none;
+}
+
+.partner-main {
+  padding-bottom: 7rem;
+}
+
+.partner-tabbar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 767px) {
+  .partner-kpis,
+  .partner-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .partner-sidebar {
+    display: flex;
+  }
+
+  .partner-main {
+    padding-left: 260px;
+    padding-bottom: 2.5rem;
+  }
+
+  .partner-tabbar {
+    display: none;
+  }
+}
+
+.site-wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1320px;
+  padding-inline: 24px;
+}
+
+@media (min-width: 768px) {
+  .site-wrap {
+    padding-inline: 48px;
+  }
+}
+
+.photo-shade {
+  background: linear-gradient(180deg, transparent 40%, rgba(15, 12, 8, 0.7) 100%);
+}
+
+.detail-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 760px;
+}
+
+.card-lift {
+  transition:
+    transform 400ms ease,
+    box-shadow 400ms ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 50px -30px rgba(23, 20, 14, 0.35);
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: ticker-scroll 90s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+    width: 100%;
+    overflow-x: auto;
+  }
+}
+
+.ticker-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes tick {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .card-lift,
+  .card-lift:hover {
+    transform: none;
+    transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

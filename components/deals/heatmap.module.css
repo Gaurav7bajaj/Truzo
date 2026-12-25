@@ -1,0 +1,186 @@
+.tile {
+  border-radius: 14px;
+  background-image: linear-gradient(115deg, rgb(255 255 255 / 14%), transparent 75%);
+  box-shadow: inset 0 0 0 1px rgb(55 35 12 / 6%);
+  transition: box-shadow 180ms ease, left 240ms, top 240ms, width 240ms, height 240ms;
+}
+
+.tile:enabled:hover,
+.tile:focus-visible {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+
+.content {
+  --pad: clamp(12px, min(7cqw, 12cqh), 24px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  height: 100%;
+  padding: var(--pad);
+  isolation: isolate;
+}
+
+.name {
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: clamp(19px, min(13cqw, 21cqh), 42px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.meta,
+.ending,
+.arrow {
+  display: inline-flex;
+  align-items: center;
+}
+
+.meta {
+  margin-top: clamp(4px, 3cqh, 9px);
+  gap: 10px;
+  font-size: clamp(12px, min(5.3cqw, 10cqh), 15px);
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.ending {
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.saving {
+  margin-top: auto;
+  font-size: clamp(11px, 5cqw, 13px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.saving strong {
+  display: block;
+  margin-top: 3px;
+  font-size: clamp(16px, min(9cqw, 13cqh), 24px);
+  font-weight: 800;
+  letter-spacing: -.04em;
+}
+
+.arrow {
+  position: absolute;
+  right: var(--pad);
+  top: var(--pad);
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 32%);
+  color: #211608;
+  transition: color 180ms, background-color 180ms;
+}
+
+.tile:enabled:hover .arrow,
+.tile:focus-visible .arrow {
+  background: #211608;
+  color: white;
+}
+
+.landmark {
+  position: absolute;
+  z-index: -1;
+  right: 1%;
+  bottom: 1%;
+  width: min(57cqw, 83cqh);
+  opacity: .32;
+  transform-origin: bottom right;
+  transition: opacity 200ms ease, transform 250ms ease;
+}
+
+.tile:hover .landmark,
+.tile:focus-visible .landmark {
+  opacity: .54;
+  transform: scale(1.04);
+}
+
+@container (width >= 215px) and (height >= 120px) {
+  .name {
+    padding-right: 36px;
+  }
+}
+
+@container (width < 215px) or (height < 120px) {
+  .arrow {
+    display: none;
+  }
+}
+
+@container (width < 265px) or (height < 160px) {
+  .ending {
+    display: none;
+  }
+}
+
+@container (height < 155px) or (width < 175px) {
+  .name {
+    font-size: clamp(16px, min(12cqw, 18cqh), 27px);
+  }
+
+  .saving strong {
+    display: inline;
+    font-size: inherit;
+    letter-spacing: normal;
+  }
+
+  .landmark {
+    width: min(43cqw, 68cqh);
+    opacity: .18;
+  }
+}
+
+@container (height < 110px) or (width < 140px) {
+  .saving {
+    display: none;
+  }
+}
+
+@container (width < 190px) and (height >= 155px) {
+  .name {
+    font-size: clamp(17px, 13cqw, 25px);
+  }
+
+  .landmark {
+    bottom: 28%;
+    width: min(63cqw, 50cqh);
+    opacity: .3;
+  }
+
+  .saving {
+    display: block;
+  }
+
+  .saving strong {
+    display: block;
+    font-size: clamp(14px, 10cqw, 18px);
+  }
+}
+
+@container (width < 110px) {
+  .content {
+    --pad: 8px;
+  }
+
+  .saving {
+    display: none;
+  }
+}
+
+@container (height < 85px) {
+  .content {
+    --pad: 7px;
+  }
+  .name {
+    font-size: 16px;
+  }
+}

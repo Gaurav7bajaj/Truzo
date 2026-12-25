@@ -1,0 +1,1350 @@
+// Truzo data model.
+// Territory is the locality record. Broker is the Truzo expert profile.
+// Lead is the buyer enquiry. See DECISIONS.md.
+// Default provider is SQLite (no local Postgres). To switch, set provider to
+// "postgresql" and point DATABASE_URL at your server. List fields that must
+// stay portable are either join tables or Json. See DECISIONS.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  BUYER
+  BROKER
+  ADMIN
+}
+
+enum ProjectStatus {
+  NEW_LAUNCH
+  UNDER_CONSTRUCTION
+  READY_TO_MOVE
+}
+
+enum Collection {
+  GROWING
+  READY
+  LUXURY
+}
+
+enum PublishState {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum MediaType {
+  PHOTO
+  VIDEO
+  TOUR_360
+  PROGRESS
+}
+
+enum MediaCategory {
+  EXTERIOR
+  INTERIOR
+  AMENITY
+  PROGRESS
+  VIDEO
+  TOUR_360
+}
+
+enum PriceKind {
+  FIXED
+  PER_SQFT
+  PERCENT
+}
+
+enum AmenityGroup {
+  LIFESTYLE
+  SPORTS
+  KIDS
+  SAFETY
+  GREEN
+}
+
+enum NearbyCategory {
+  SCHOOL
+  HOSPITAL
+  METRO
+  MALL
+  OFFICE
+  PARK
+  AIRPORT
+  ROAD
+}
+
+enum DealType {
+  PRICE_DROP
+  LIGHTNING
+  EARLY_BIRD
+  CHARGES_WAIVED
+  STAMP_DUTY_COVERED
+  GIFT_BUNDLE
+  BANK_OFFER
+  FESTIVE
+}
+
+enum DealStatus {
+  DRAFT
+  SCHEDULED
+  LIVE
+  PAUSED
+  ENDED
+}
+
+enum LeadSource {
+  ENQUIRY
+  DEAL_CLAIM
+  VISIT
+  CHAT
+  LOAN
+  CALLBACK
+}
+
+enum LeadTemperature {
+  HOT
+  WARM
+  COLD
+  CLOSED
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  VISIT_SCHEDULED
+  VISIT_DONE
+  NEGOTIATION
+  TOKEN
+  LOAN
+  BOOKED
+  LOST
+}
+
+enum AreaLevel {
+  COUNTRY
+  CITY
+  ZONE
+  LOCALITY
+}
+
+enum KycDocKind {
+  PAN
+  AADHAAR_FRONT
+  AADHAAR_BACK
+  RERA
+  CHEQUE
+  PHOTO
+}
+
+enum KycDocStatus {
+  NOT_UPLOADED
+  IN_REVIEW
+  VERIFIED
+  REJECTED
+}
+
+enum ClientDocKind {
+  AADHAAR
+  PAN
+  INCOME
+  BANK
+  PHOTO
+}
+
+enum ClientDocStatus {
+  PENDING
+  IN_REVIEW
+  SUBMITTED
+}
+
+enum CommissionStatus {
+  EXPECTED
+  DUE_AFTER_ATS
+  PAID
+}
+
+enum VisitMode {
+  IN_PERSON
+  VIDEO
+}
+
+enum VisitStatus {
+  REQUESTED
+  CONFIRMED
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum EmploymentType {
+  SALARIED
+  SELF_EMPLOYED
+}
+
+enum LoanStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  SANCTIONED
+  DISBURSED
+  REJECTED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?  @unique
+  email     String?  @unique
+  role      Role     @default(BUYER)
+  city      String?
+  budgetMin Int?
+  budgetMax Int?
+  avatarUrl String?
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  broker           Broker?
+  leads            Lead[]            @relation("BuyerLeads")
+  leadEvents       LeadEvent[]
+  messages         Message[]
+  shortlists       Shortlist[]
+  savedSearches    SavedSearch[]
+  recentlyViewed   RecentlyViewed[]
+  loanApplications LoanApplication[]
+  dealClaims       DealClaim[]
+  dealViews        DealView[]
+  favourites       Favourite[]
+  wheelWins        WheelWin[]
+  savedArticles    SavedArticle[]
+  assistConversations AssistConversation[]
+  notifications    Notification[]
+  auditLogs        AuditLog[]
+
+  @@index([role])
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  identifier String
+  code       String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  isSample   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([identifier, consumedAt])
+}
+
+model Developer {
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  logoUrl           String
+  about             String
+  establishedYear   Int
+  projectsDelivered Int
+  ongoingProjects   Int      @default(0)
+  citiesPresent     Json     @default("[]")
+  website           String?
+  isSample          Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  projects Project[]
+}
+
+model Broker {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  reraAgentNo        String
+  experienceYears    Int
+  languages          Json
+  rating             Float    @default(0)
+  responseMinutesAvg Int      @default(0)
+  luxuryCertified    Boolean  @default(false)
+  bio                String
+  photoUrl           String?
+  pan                String?
+  panMasked          String?
+  aadhaarMasked      String?
+  kycComplete        Boolean  @default(false)
+  kycStatus          String   @default("ACTION_NEEDED")
+  partnerCode        String?  @unique
+  agency             String?
+  officeAddress      String?
+  reraState          String?
+  reraValidUntil     DateTime?
+  managerName        String?
+  managerPhone       String?
+  managerHours       String?
+  monthlyTarget      Int      @default(80000000)
+  commissionRate     Float    @default(2)
+  notifyPrefs        Json?
+  workingHours       Json?
+  quietHours         Json?
+  language           String   @default("en")
+  sessionVersion     Int      @default(0)
+  isDesk             Boolean  @default(false)
+  isSample           Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  targets             Target[]
+  leads               Lead[]
+  attributedLeads     Lead[]             @relation("FirstAttributedBroker")
+  primaryTerritories  Territory[]        @relation("PrimaryBroker")
+  luxuryTerritories   Territory[]        @relation("LuxuryBroker")
+  backupLinks         TerritoryBackup[]
+  areas               BrokerArea[]
+  kycDocuments        KycDocument[]
+  bankAccount         BankAccount?
+  commissions         Commission[]
+  referralLinks       ReferralLink[]
+}
+
+model City {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  zones Zone[]
+}
+
+model Zone {
+  id        String   @id @default(cuid())
+  cityId    String
+  name      String
+  slug      String   @unique
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  city        City        @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  localities  Territory[]
+
+  @@unique([cityId, name])
+  @@index([cityId])
+}
+
+model Territory {
+  id              String   @id @default(cuid())
+  city            String
+  zone            String
+  locality        String
+  slug            String   @unique
+  parentId        String?
+  zoneId          String?
+  primaryBrokerId String?
+  luxuryBrokerId  String?
+  lat             Float?
+  lng             Float?
+  avgPricePerSqft Int?
+  highlights      Json     @default("[]")
+  isSample        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  parent        Territory?        @relation("TerritoryTree", fields: [parentId], references: [id])
+  children      Territory[]       @relation("TerritoryTree")
+  zoneRef       Zone?             @relation(fields: [zoneId], references: [id])
+  primaryBroker Broker?           @relation("PrimaryBroker", fields: [primaryBrokerId], references: [id])
+  luxuryBroker  Broker?           @relation("LuxuryBroker", fields: [luxuryBrokerId], references: [id])
+  backups       TerritoryBackup[]
+  projects      Project[]
+
+  @@index([city])
+  @@index([parentId])
+  @@index([zoneId])
+}
+
+model TerritoryBackup {
+  id          String   @id @default(cuid())
+  territoryId String
+  brokerId    String
+  sortOrder   Int
+  isSample    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  territory Territory @relation(fields: [territoryId], references: [id], onDelete: Cascade)
+  broker    Broker    @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+
+  @@unique([territoryId, sortOrder])
+  @@unique([territoryId, brokerId])
+}
+
+model Project {
+  id                 String        @id @default(cuid())
+  name               String
+  slug               String        @unique
+  developerId        String
+  territoryId        String
+  status             ProjectStatus
+  address            String
+  lat                Float
+  lng                Float
+  landAreaAcres      Float
+  towers             Int
+  floors             Int
+  totalUnits         Int
+  unitsPerFloor      Int?
+  launchDate         DateTime
+  launchSlotsTotal   Int?
+  launchSlotsBooked  Int             @default(0)
+  possessionDate     DateTime
+  priceMin           Int
+  priceMax           Int
+  avgPricePerSqft    Int
+  launchPricePerSqft Int
+  tagline            String        @default("")
+  description        String
+  type               String        @default("Residential apartments")
+  possessionLabel    String        @default("")
+  lastUpdatedAt      DateTime      @default(now())
+  highlights         Json
+  signatureFeature   String?
+  ocReceived         Boolean       @default(false)
+  constructionPercent Int          @default(0)
+  paymentPlan        String?
+  furnishing         String?
+  facing             String?
+  viewType           String?
+  floorBand          String?
+  featured           Boolean       @default(false)
+  publishState       PublishState  @default(DRAFT)
+  isSample           Boolean       @default(false)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  developer            Developer             @relation(fields: [developerId], references: [id])
+  territory            Territory             @relation(fields: [territoryId], references: [id])
+  collections          ProjectCollection[]
+  rera                 ReraInfo?
+  configurations       Configuration[]
+  amenities            ProjectAmenity[]
+  media                Media[]
+  nearbyPlaces         NearbyPlace[]
+  constructionUpdates  ConstructionUpdate[]
+  faqs                 Faq[]
+  deals                Deal[]
+  giftBundles          GiftBundle[]
+  leads                Lead[]
+  bankApprovals        BankProjectApproval[]
+  loanApplications     LoanApplication[]
+  shortlists           Shortlist[]
+  favourites           Favourite[]
+  recentlyViewed       RecentlyViewed[]
+  testimonials         Testimonial[]
+  sharedInMessages     Message[]             @relation("SharedProject")
+  reels                ProjectReel[]
+
+  @@index([publishState, featured])
+  @@index([status])
+  @@index([territoryId])
+  @@index([priceMin])
+}
+
+model ProjectCollection {
+  id         String     @id @default(cuid())
+  projectId  String
+  collection Collection
+  isSample   Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, collection])
+  @@index([collection])
+}
+
+model ReraInfo {
+  id            String   @id @default(cuid())
+  projectId     String   @unique
+  state         String
+  reraNumber    String
+  validTill     DateTime
+  promoterName  String
+  portalUrl     String
+  lastCheckedAt DateTime
+  isSample      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Configuration {
+  id           String   @id @default(cuid())
+  projectId    String
+  bhk          Int
+  label        String
+  carpetArea   Int
+  builtUpArea  Int
+  superArea    Int
+  basePrice    Int
+  floorPlanUrl String
+  isSample     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  priceComponents PriceComponent[]
+  deals           Deal[]
+
+  @@index([projectId])
+}
+
+model PriceComponent {
+  id              String    @id @default(cuid())
+  configurationId String
+  label           String
+  amount          Float
+  kind            PriceKind
+  isSample        Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  configuration Configuration @relation(fields: [configurationId], references: [id], onDelete: Cascade)
+}
+
+model Amenity {
+  id        String       @id @default(cuid())
+  name      String       @unique
+  icon      String
+  group     AmenityGroup
+  isSample  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  projects ProjectAmenity[]
+}
+
+model ProjectAmenity {
+  id        String   @id @default(cuid())
+  projectId String
+  amenityId String
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, amenityId])
+}
+
+model Media {
+  id        String    @id @default(cuid())
+  projectId String
+  type      MediaType
+  category  MediaCategory @default(EXTERIOR)
+  url       String
+  caption   String?
+  order     Int
+  isCover   Boolean   @default(false)
+  takenAt   DateTime?
+  isSample  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, type, order])
+}
+
+model NearbyPlace {
+  id            String         @id @default(cuid())
+  projectId     String
+  category      NearbyCategory
+  name          String
+  distanceKm    Float
+  travelMinutes Int
+  lat           Float
+  lng           Float
+  isSample      Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model ConstructionUpdate {
+  id        String   @id @default(cuid())
+  projectId String
+  tower     String
+  percent   Int
+  note      String
+  photoUrl  String?
+  date      DateTime
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Faq {
+  id        String   @id @default(cuid())
+  projectId String?
+  question  String
+  answer    String
+  order     Int
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Deal {
+  id               String     @id @default(cuid())
+  projectId        String
+  configurationId  String?
+  type             DealType
+  title            String
+  subtitle         String
+  bannerUrl        String?
+  referencePrice   Int
+  dealPrice        Int
+  waivedCharges    Int        @default(0)
+  giftValue        Int        @default(0)
+  unitsOffered     Int?
+  unitsClaimed     Int        @default(0)
+  startsAt         DateTime
+  endsAt           DateTime
+  isDealOfDay      Boolean    @default(false)
+  terms            String
+  status           DealStatus
+  isSample         Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  configuration Configuration? @relation(fields: [configurationId], references: [id])
+  claims        DealClaim[]
+  views         DealView[]
+  priceDrops    DealPriceDrop[]
+  favourites    Favourite[]
+
+  @@index([status, endsAt])
+  @@index([projectId])
+}
+
+model DealClaim {
+  id         String    @id @default(cuid())
+  dealId     String
+  buyerId    String
+  leadId     String    @unique
+  code       String    @unique
+  expiresAt  DateTime
+  lockedUntil DateTime?
+  isSample   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  deal  Deal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  buyer User @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  lead  Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([dealId, createdAt])
+}
+
+model DealView {
+  id        String   @id @default(cuid())
+  dealId    String
+  buyerId   String?
+  anonymousId String?
+  priceAtView Int?
+  viewedAt  DateTime @default(now())
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  deal  Deal  @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  buyer User? @relation(fields: [buyerId], references: [id], onDelete: SetNull)
+
+  @@index([dealId, viewedAt])
+  @@index([buyerId, viewedAt])
+  @@index([anonymousId, viewedAt])
+}
+
+model DealPriceDrop {
+  id            String   @id @default(cuid())
+  dealId        String
+  previousPrice Int
+  price         Int
+  createdAt     DateTime @default(now())
+  isSample      Boolean  @default(false)
+  deal          Deal     @relation(fields: [dealId], references: [id], onDelete: Cascade)
+
+  @@index([dealId, createdAt])
+}
+
+model SavedArticle {
+  id        String   @id @default(cuid())
+  userId    String
+  slug      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slug])
+}
+
+model PostView {
+  id        String   @id @default(cuid())
+  slug      String
+  viewedAt  DateTime @default(now())
+  isSample  Boolean  @default(false)
+
+  @@index([slug, viewedAt])
+}
+
+model ArticleFeedback {
+  slug      String @id
+  helpful   Int    @default(0)
+  unhelpful Int    @default(0)
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  contact   String   @unique
+  consent   Boolean
+  source    String
+  createdAt DateTime @default(now())
+}
+
+model Favourite {
+  id         String   @id @default(cuid())
+  userId     String
+  projectId  String
+  dealId     String?
+  savedPrice Int
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  deal       Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, projectId])
+  @@index([dealId])
+}
+
+model WheelPrize {
+  id          String     @id
+  label       String
+  type        String
+  value       Int
+  weight      Int
+  stockPerDay Int
+  active      Boolean    @default(true)
+  position    Int        @unique
+  wins        WheelWin[]
+}
+
+model WheelWin {
+  id        String     @id @default(cuid())
+  userId    String
+  prizeId   String
+  code      String     @unique
+  day       String
+  expiresAt DateTime
+  createdAt DateTime   @default(now())
+  leadId    String?
+  claimId   String?
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prize     WheelPrize @relation(fields: [prizeId], references: [id])
+
+  @@unique([userId, day])
+  @@index([day, prizeId])
+}
+
+model GiftProduct {
+  id        String   @id @default(cuid())
+  brand     String
+  model     String
+  category  String
+  imageUrl  String
+  mrp       Int
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bundleItems GiftBundleItem[]
+}
+
+model GiftBundle {
+  id          String   @id @default(cuid())
+  projectId   String
+  title       String
+  eligibility String
+  validTill   DateTime
+  isSample    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  items   GiftBundleItem[]
+}
+
+model GiftBundleItem {
+  id        String   @id @default(cuid())
+  bundleId  String
+  productId String
+  qty       Int      @default(1)
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bundle  GiftBundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  product GiftProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Target {
+  id             String   @id @default(cuid())
+  brokerId       String
+  month          String
+  visitsTarget   Int
+  bookingsTarget Int
+  revenueTarget  Int
+  isSample       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  broker Broker @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+
+  @@unique([brokerId, month])
+}
+
+model Lead {
+  id             String          @id @default(cuid())
+  buyerId        String
+  projectId      String
+  brokerId       String
+  source         LeadSource
+  score          Int             @default(0)
+  temperature    LeadTemperature
+  stage          LeadStage
+  lostReason     String?
+  budget         Int?
+  nextFollowUpAt DateTime?
+  acceptedAt     DateTime?
+  assignedAt     DateTime
+  firstAttributedBrokerId String?
+  attributedAt   DateTime?
+  temperatureOverride LeadTemperature?
+  temperatureReason   String?
+  nextAction     String?
+  notes          String?
+  reminderAt     DateTime?
+  isSample       Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  buyer        User          @relation("BuyerLeads", fields: [buyerId], references: [id], onDelete: Cascade)
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  broker       Broker        @relation(fields: [brokerId], references: [id])
+  firstAttributedBroker Broker? @relation("FirstAttributedBroker", fields: [firstAttributedBrokerId], references: [id])
+  events       LeadEvent[]
+  conversation Conversation?
+  visits       SiteVisit[]
+  dealClaim    DealClaim?
+  clientDocs   ClientDocument[]
+  commissions  Commission[]
+
+  @@index([brokerId, temperature])
+  @@index([buyerId])
+  @@index([stage])
+}
+
+model LeadEvent {
+  id        String   @id @default(cuid())
+  leadId    String
+  type      String
+  payload   Json
+  actorId   String?
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lead  Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([leadId, createdAt])
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  leadId    String   @unique
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lead     Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  messages Message[]
+}
+
+model Message {
+  id              String    @id @default(cuid())
+  conversationId  String
+  senderId        String
+  body            String
+  attachmentUrl   String?
+  sharedProjectId String?
+  readAt          DateTime?
+  isSample        Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  conversation  Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender        User         @relation(fields: [senderId], references: [id])
+  sharedProject Project?     @relation("SharedProject", fields: [sharedProjectId], references: [id])
+
+  @@index([conversationId, createdAt])
+}
+
+model SiteVisit {
+  id          String      @id @default(cuid())
+  leadId      String
+  slotStart   DateTime
+  slotEnd     DateTime
+  mode        VisitMode
+  pickup      Boolean     @default(false)
+  status      VisitStatus
+  buyerRating Int?
+  buyerReview String?
+  brokerNotes String?
+  isSample    Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([slotStart])
+}
+
+model Bank {
+  id                String   @id @default(cuid())
+  name              String
+  slug              String   @unique
+  logoUrl           String
+  processingFeePercent Float
+  processingFeeLabel   String
+  maxTenureYears    Int
+  maxLtvPercent     Int
+  gapBenefit        String
+  isSample          Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  rates      BankRate[]
+  approvals  BankProjectApproval[]
+  loanLinks  LoanApplicationBank[]
+}
+
+model BankRate {
+  id            String   @id @default(cuid())
+  bankId        String
+  rateFrom      Float
+  rateTo        Float
+  effectiveFrom DateTime
+  isSample      Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  bank Bank @relation(fields: [bankId], references: [id], onDelete: Cascade)
+}
+
+model BankProjectApproval {
+  id        String   @id @default(cuid())
+  bankId    String
+  projectId String
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  bank    Bank    @relation(fields: [bankId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([bankId, projectId])
+}
+
+model LoanApplication {
+  id             String         @id @default(cuid())
+  buyerId        String
+  projectId      String
+  loanAmount     Int
+  tenureYears    Int
+  income         Int
+  employmentType EmploymentType
+  details        Json
+  documents      Json
+  consentAt      DateTime?
+  status         LoanStatus
+  statusHistory  Json
+  isSample       Boolean        @default(false)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  buyer   User                  @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  project Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  banks   LoanApplicationBank[]
+}
+
+model LoanApplicationBank {
+  id                String   @id @default(cuid())
+  loanApplicationId String
+  bankId            String
+  isSample          Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  loanApplication LoanApplication @relation(fields: [loanApplicationId], references: [id], onDelete: Cascade)
+  bank            Bank            @relation(fields: [bankId], references: [id], onDelete: Cascade)
+
+  @@unique([loanApplicationId, bankId])
+}
+
+model Shortlist {
+  id        String   @id @default(cuid())
+  userId    String
+  projectId String
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  filters   Json
+  alert     Boolean  @default(false)
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RecentlyViewed {
+  id        String   @id @default(cuid())
+  userId    String
+  projectId String
+  viewedAt  DateTime @default(now())
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, projectId])
+}
+
+model Testimonial {
+  id        String   @id @default(cuid())
+  name      String
+  city      String
+  quote     String
+  rating    Int
+  role      String?
+  agency    String?
+  audience  String   @default("BUYER")
+  avatarUrl String?
+  projectId String?
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project? @relation(fields: [projectId], references: [id])
+}
+
+model Banner {
+  id        String    @id @default(cuid())
+  title     String
+  subtitle  String
+  imageUrl  String
+  href      String
+  placement String
+  sortOrder Int
+  active    Boolean   @default(true)
+  endsAt    DateTime?
+  isSample  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  isSample  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  payload    Json?
+  isSample   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+}
+
+model ProjectReel {
+  id        String   @id @default(cuid())
+  projectId String
+  headline  String
+  highlight String
+  posterUrl String
+  videoUrl  String
+  city      String
+  sortOrder Int
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([city, sortOrder])
+}
+
+model MarketInsight {
+  id        String   @id @default(cuid())
+  city      String
+  locality  String?
+  kind      String
+  title     String
+  callout   String
+  payload   Json
+  sortOrder Int
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([city, kind])
+}
+
+model AssistConversation {
+  id         String   @id @default(cuid())
+  userId     String?
+  anonId     String?
+  title      String
+  brief      Json
+  shortlist  Json
+  steps      Json
+  context    Json
+  shareToken String?  @unique
+  isSample   Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AssistMessage[]
+  pending  AssistPendingAction[]
+  audit    AssistAudit[]
+
+  @@index([userId, updatedAt])
+  @@index([anonId, updatedAt])
+}
+
+model AssistMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           String
+  content        String
+  toolCalls      Json
+  feedback       String?
+  createdAt      DateTime @default(now())
+
+  conversation AssistConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+}
+
+model AssistPendingAction {
+  id             String    @id @default(cuid())
+  conversationId String
+  kind           String
+  payload        Json
+  status         String    @default("PENDING")
+  result         Json?
+  createdAt      DateTime  @default(now())
+  resolvedAt     DateTime?
+
+  conversation AssistConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, status])
+}
+
+model AssistAudit {
+  id             String   @id @default(cuid())
+  conversationId String?
+  userId         String?
+  anonId         String?
+  event          String
+  tool           String
+  payload        Json
+  createdAt      DateTime @default(now())
+
+  conversation AssistConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+}
+
+model Setting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model BrokerArea {
+  id        String    @id @default(cuid())
+  brokerId  String
+  level     AreaLevel
+  refKey    String
+  label     String
+  isSample  Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  broker Broker @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+
+  @@unique([brokerId, level, refKey])
+  @@index([level, refKey])
+}
+
+model KycDocument {
+  id           String       @id @default(cuid())
+  brokerId     String
+  kind         KycDocKind
+  status       KycDocStatus @default(NOT_UPLOADED)
+  rejectReason String?
+  storageKey   String?
+  mimeType     String?
+  byteSize     Int?
+  panMasked    String?
+  aadhaarLast4 String?
+  isSample     Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  broker Broker              @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+  views  DocumentAccessLog[]
+
+  @@unique([brokerId, kind])
+}
+
+model BankAccount {
+  id              String   @id @default(cuid())
+  brokerId        String   @unique
+  bankName        String
+  accountEncrypted String
+  last4           String
+  ifscEncrypted   String?
+  isSample        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  broker Broker @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+}
+
+model ClientDocument {
+  id        String          @id @default(cuid())
+  leadId    String
+  kind      ClientDocKind
+  status    ClientDocStatus @default(PENDING)
+  isSample  Boolean         @default(false)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@unique([leadId, kind])
+}
+
+model Commission {
+  id          String           @id @default(cuid())
+  brokerId    String
+  leadId      String?
+  clientName  String
+  projectName String
+  saleValue   Int
+  ratePercent Float
+  amount      Int
+  status      CommissionStatus
+  paidAt      DateTime?
+  utr         String?
+  bookedAt    DateTime
+  isSample    Boolean          @default(false)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  broker Broker @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+  lead   Lead?  @relation(fields: [leadId], references: [id], onDelete: SetNull)
+
+  @@index([brokerId, status])
+}
+
+model ReferralLink {
+  id        String   @id @default(cuid())
+  brokerId  String
+  projectId String?
+  dealId    String?
+  code      String   @unique
+  isSample  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  broker Broker @relation(fields: [brokerId], references: [id], onDelete: Cascade)
+
+  @@index([brokerId])
+}
+
+model DocumentAccessLog {
+  id         String   @id @default(cuid())
+  documentId String
+  actorId    String
+  action     String
+  createdAt  DateTime @default(now())
+
+  document KycDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, createdAt])
+}
