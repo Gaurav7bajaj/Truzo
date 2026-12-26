@@ -82,6 +82,15 @@ export async function createOtp(identifier: string) {
   });
 }
 
+function isVercelDemoSqlite(): boolean {
+  const url = process.env.DATABASE_URL ?? "";
+  return (
+    Boolean(process.env.VERCEL) &&
+    process.env.NEXT_PUBLIC_DEMO_MODE === "true" &&
+    (!url || url.startsWith("file:"))
+  );
+}
+
 export async function otpMatches(identifier: string, otp: string) {
   const challenge = await prisma.otpChallenge.findFirst({
     where: {
@@ -92,5 +101,6 @@ export async function otpMatches(identifier: string, otp: string) {
     },
     orderBy: { createdAt: "desc" },
   });
-  return Boolean(challenge);
+  if (challenge) return true;
+  return isVercelDemoSqlite() && otp === "123456";
 }

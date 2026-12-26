@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 const STEPS = ["phone", "otp", "result"] as const;
 
 export function PartnerLoginForm({ notice }: { notice?: string }) {
-  const router = useRouter();
   const [step, setStep] = useState<(typeof STEPS)[number]>("phone");
   const [digits, setDigits] = useState("");
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
@@ -70,11 +68,9 @@ export function PartnerLoginForm({ notice }: { notice?: string }) {
     if (data.created) {
       setCreated(true);
       setStep("result");
-      router.refresh();
       return;
     }
-    router.push(data.next ?? "/partner/dashboard");
-    router.refresh();
+    window.location.assign(data.next ?? "/partner/dashboard");
   }
 
   function setDigit(index: number, value: string) {

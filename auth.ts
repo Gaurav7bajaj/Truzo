@@ -39,17 +39,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           },
           orderBy: { createdAt: "desc" },
         });
-        if (!challenge) return null;
+        const vercelDemoSqlite =
+          Boolean(process.env.VERCEL) &&
+          process.env.NEXT_PUBLIC_DEMO_MODE === "true" &&
+          (!process.env.DATABASE_URL || process.env.DATABASE_URL.startsWith("file:"));
+        if (!challenge && !vercelDemoSqlite) return null;
 
         const user = await prisma.user.findUnique({ where: { phone: identifier }, include: { broker: true } });
         const audience = typeof credentials?.audience === "string" ? credentials.audience : "customer";
         if (!user) return null;
         if (audience === "partner" ? user.role !== "BROKER" : user.role !== "BUYER") return null;
 
-        await prisma.otpChallenge.update({
-          where: { id: challenge.id },
-          data: { consumedAt: new Date() },
-        });
+        if (challenge) {
+          await prisma.otpChallenge.update({
+            where: { id: challenge.id },
+            data: { consumedAt: new Date() },
+          });
+        }
 
         return {
           id: user.id,

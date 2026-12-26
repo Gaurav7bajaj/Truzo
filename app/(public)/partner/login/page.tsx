@@ -5,6 +5,7 @@ import { BenefitIcon } from "@/components/partner/benefit-icon";
 import { PartnerLoginForm } from "@/components/partner/partner-login-form";
 import { partnerBenefitNote, partnerBenefits } from "@/content/partnerBenefits";
 import { prisma } from "@/lib/db";
+import { resolvePartnerForSession } from "@/lib/partner-session";
 import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
@@ -22,8 +23,10 @@ export default async function PartnerLoginPage({
 }) {
   const session = await auth();
   if (session?.user.role === "BROKER") {
-    const broker = await prisma.broker.findUnique({ where: { userId: session.user.id } });
-    redirect(broker?.kycComplete ? "/partner/dashboard" : "/partner/onboarding");
+    const broker = await resolvePartnerForSession(session.user);
+    if (broker && (session.user.sessionVersion ?? 0) === broker.sessionVersion) {
+      redirect(broker.kycComplete ? "/partner/dashboard" : "/partner/onboarding");
+    }
   }
 
   const [{ notice }, partnerCount, testimonial] = await Promise.all([
