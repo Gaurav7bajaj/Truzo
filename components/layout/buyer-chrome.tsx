@@ -29,7 +29,7 @@ export function BuyerChrome({
     <BrowseProvider>
       <AssistProvider>
         <BuyerHeader user={user} suggestions={suggestions} />
-        <div className={overlay ? "flex min-h-screen flex-col pt-[72px]" : "flex min-h-screen flex-col pt-[72px]"}>
+        <div className={overlay ? "flex min-h-screen flex-col" : "flex min-h-screen flex-col pt-[72px]"}>
           <AssistBar />
           <div className="flex-1">{children}</div>
           {pathname === "/assist" ? null : footer}

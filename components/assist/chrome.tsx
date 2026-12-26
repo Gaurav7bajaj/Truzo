@@ -10,7 +10,11 @@ import { useAssist } from "@/components/assist/provider";
 export function AssistBar() {
   const assist = useAssist();
   const pathname = usePathname();
-  const hidden = pathname === "/assist" || pathname.startsWith("/assist/") || pathname === "/partner/login";
+  const hidden =
+    pathname === "/assist" ||
+    pathname.startsWith("/assist/") ||
+    pathname === "/partner/login" ||
+    pathname === "/collections";
   const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
