@@ -3,6 +3,7 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { BenefitIcon } from "@/components/partner/benefit-icon";
 import { PartnerLoginForm } from "@/components/partner/partner-login-form";
+import { PartnerPackages } from "@/components/partner/partner-packages";
 import { partnerBenefitNote, partnerBenefits } from "@/content/partnerBenefits";
 import { prisma } from "@/lib/db";
 import { resolvePartnerForSession } from "@/lib/partner-session";
@@ -79,7 +80,7 @@ export default async function PartnerLoginPage({
             <p className="mt-4 text-xs leading-5 text-[#5C564B]">{partnerBenefitNote}</p>
           </section>
 
-          <div className="order-1 lg:order-2">
+          <div id="partner-login-card" className="order-1 scroll-mt-24 lg:order-2">
             <PartnerLoginForm notice={notice} />
             <p className="mt-4 text-center text-xs leading-5 text-[#5C564B]">
               By continuing you agree to the Truzo partner terms and privacy policy.
@@ -92,6 +93,8 @@ export default async function PartnerLoginPage({
             </p>
           </div>
         </div>
+
+        <PartnerPackages />
 
         {testimonial ? (
           <figure className="mt-8 rounded-[20px] bg-[#17140E] p-6 text-white md:p-8">
