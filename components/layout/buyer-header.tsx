@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronDown, Menu, Phone, Search, X } from "lucide-react";
+import { Menu, Phone, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SearchOverlay } from "@/components/home/search-overlay";
 import { GlassIconButton, GlassIconLink } from "@/components/buyer/ui";
 import { LoginMenu } from "@/components/layout/login-menu";
@@ -18,20 +18,6 @@ export type HeaderUser = {
   role: "BUYER" | "BROKER" | "ADMIN";
 };
 
-export const buyTypes = [
-  { href: "/homes?type=apartment", label: "Apartments" },
-  { href: "/homes?type=villa", label: "Villas" },
-  { href: "/homes?type=builder-floor", label: "Builder floors" },
-  { href: "/homes?type=penthouse", label: "Penthouses" },
-];
-
-export const buyBudgets = [
-  { href: "/homes?budget=under-50", label: "Under ₹50 L" },
-  { href: "/homes?budget=50-100", label: "₹50 L–1 Cr" },
-  { href: "/homes?budget=100-300", label: "₹1–3 Cr" },
-  { href: "/homes?budget=300-plus", label: "₹3 Cr+" },
-];
-
 export function BuyerHeader({
   user,
   suggestions,
@@ -45,7 +31,6 @@ export function BuyerHeader({
   const solid = !overHero || scrolled;
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [openMenu, setOpenMenu] = useState<"buy" | "account" | null>(null);
 
   useEffect(() => {
     if (!overHero) return;
@@ -59,17 +44,13 @@ export function BuyerHeader({
   }, [overHero]);
 
   useEffect(() => {
-    const close = () => setOpenMenu(null);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpenMenu(null);
         setMenuOpen(false);
       }
     };
-    window.addEventListener("click", close);
     window.addEventListener("keydown", onKey);
     return () => {
-      window.removeEventListener("click", close);
       window.removeEventListener("keydown", onKey);
     };
   }, []);
@@ -97,18 +78,6 @@ export function BuyerHeader({
             <NavLink href="/" ink={ink}>
               Deals
             </NavLink>
-            <NavDrop
-              label="Buy"
-              open={openMenu === "buy"}
-              ink={ink}
-              onOpen={() => setOpenMenu("buy")}
-              onClose={() => setOpenMenu((value) => (value === "buy" ? null : value))}
-            >
-              <div className="grid w-[420px] grid-cols-2 gap-6 p-5">
-                <DropColumn title="By type" links={buyTypes} />
-                <DropColumn title="By budget" links={buyBudgets} />
-              </div>
-            </NavDrop>
             <NavLink href="/collections" ink={ink}>
               Collections
             </NavLink>
@@ -192,87 +161,6 @@ function NavLink({ href, ink, children }: { href: string; ink: boolean; children
   );
 }
 
-export function NavDrop({
-  label,
-  open,
-  ink,
-  onOpen,
-  onClose,
-  children,
-}: {
-  label: string;
-  open: boolean;
-  ink: boolean;
-  onOpen: () => void;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const id = useId();
-  const closeTimer = useRef<number | null>(null);
-  const cancelClose = () => {
-    if (closeTimer.current !== null) {
-      window.clearTimeout(closeTimer.current);
-      closeTimer.current = null;
-    }
-  };
-  useEffect(() => () => cancelClose(), []);
-  return (
-    <div
-      className="relative"
-      onMouseEnter={() => {
-        cancelClose();
-        onOpen();
-      }}
-      onMouseLeave={() => {
-        cancelClose();
-        closeTimer.current = window.setTimeout(onClose, 250);
-      }}
-      onClick={(event) => event.stopPropagation()}
-    >
-      <button
-        type="button"
-        className={cn("group relative inline-flex items-center gap-1 text-[14px] font-semibold tracking-[0.06em]", ink ? "text-ink" : "text-white")}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={onOpen}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            if (open) onClose();
-            else onOpen();
-          }
-        }}
-      >
-        {label}
-        <ChevronDown className="size-4 text-gold" />
-        <span className="absolute -bottom-1 left-0 h-px w-0 bg-gold transition-[width] duration-300 group-hover:w-full" />
-      </button>
-      {open ? (
-        <div id={id} className="absolute left-0 top-full z-50 pt-3">
-          <div className="rounded-2xl bg-white shadow-card">{children}</div>
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-export function DropColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
-  return (
-    <div>
-      <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-gold-label">{title}</p>
-      <ul className="mt-2">
-        {links.map((link) => (
-          <li key={link.href}>
-            <Link href={link.href} className="block rounded-lg px-1 py-2 text-sm text-ink hover:bg-page">
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function MobileMenu({ user, onClose }: { user: HeaderUser | null; onClose: () => void }) {
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -300,7 +188,6 @@ function MobileMenu({ user, onClose }: { user: HeaderUser | null; onClose: () =>
   const links = [
     ["/", "Deals for You"],
     ["/collections", "Collections"],
-    ["/homes", "Buy"],
     ["/growing", "Growing Projects"],
     ["/ready-to-move", "Ready to Move"],
     ["/luxury", "Luxury"],

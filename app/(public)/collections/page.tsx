@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CollectionFilters } from "@/components/home/collection-filters";
 import { Hero } from "@/components/home/hero";
 import { Collections, Deals, Featured } from "@/components/home/home-market";
 import { Localities, Trust } from "@/components/home/lower";
@@ -21,12 +22,14 @@ export default async function CollectionsPage() {
   return (
     <div className="bg-page">
       <Hero hero={data.hero} suggestions={data.suggestions} projects={data.projects.filter((project) => project.featured).concat(data.projects.filter((project) => !project.featured))} />
-      <Collections items={data.collections} />
-      <Featured projects={data.projects} saved={data.savedSlugs} />
-      <Showcase showcase={data.showcase} reels={data.reels} projects={data.projects} />
-      <Deals deals={data.deals} nextDropAt={lightning} />
-      <Localities localities={data.localities} />
-      <Trust trust={data.trust} />
+      <CollectionFilters projects={data.projects} saved={data.savedSlugs}>
+        <Collections items={data.collections} />
+        <Featured projects={data.projects} saved={data.savedSlugs} />
+        <Showcase showcase={data.showcase} reels={data.reels} projects={data.projects} />
+        <Deals deals={data.deals} nextDropAt={lightning} />
+        <Localities localities={data.localities} />
+        <Trust trust={data.trust} />
+      </CollectionFilters>
     </div>
   );
 }
