@@ -498,7 +498,11 @@ function HomeInner({
           offers={shop.panels.gifts}
           link={link}
           onSeeAll={() => chooseCategory("gifts")}
-          tag={(offer) => ({ tag: giftSummary(offer.gifts) || "Samsung", note: "Free", color: "#17140E" })}
+          tag={(offer) => ({
+            tag: offer.giftValue > 0 ? `FREE · ${formatDealPrice(offer.giftValue)}` : "FREE",
+            note: giftSummary(offer.gifts) || "Samsung gift",
+            color: "#17140E",
+          })}
         />
         <Panel
           title="Bank & loan offers"
@@ -868,10 +872,10 @@ function Panel({
                 <HeartFor offer={offer} />
               </Photo>
               <span className={styles.tagRow} style={{ flexWrap: "wrap" }}>
-                <span className={styles.tag} style={{ background: item.color }}>
+                <span className={styles.tag} style={{ background: item.color }} title={item.tag}>
                   {item.tag}
                 </span>
-                <span className={styles.note} style={{ color: item.color, fontSize: 11 }}>
+                <span className={styles.note} style={{ color: item.color, fontSize: 11 }} title={item.note}>
                   {item.note}
                 </span>
               </span>

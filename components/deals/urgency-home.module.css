@@ -830,6 +830,7 @@
   flex-direction: column;
   border: 1px solid var(--hairline-2);
   min-width: 0;
+  overflow: hidden;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -1113,12 +1114,17 @@
   padding: 4px 7px;
   border-radius: 4px;
   white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .note {
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
